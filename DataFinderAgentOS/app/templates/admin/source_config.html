@@ -1,0 +1,60 @@
+<!-- app/templates/admin/source_config.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据源配置 - 瞭源管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">瞭源管理</a>
+                    <dl class="layui-nav-child">
+                        <dd class="layui-this"><a href="/admin/sources/config">数据源配置</a></dd>
+                        <dd><a href="/admin/sources/monitor">数据源监控</a></dd>
+                        <dd><a href="/admin/sources/api">接口管理</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">数据源配置</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal">新增数据源</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>ID</th><th>名称</th><th>类型</th><th>连接地址</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                            <tr><td>1</td><td>政务数据库</td><td>MySQL</td><td>192.168.1.100:3306</td><td><span class="layui-badge layui-bg-green">连接正常</span></td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button> <button class="layui-btn layui-btn-xs">测试</button></td></tr>
+                            <tr><td>2</td><td>舆情ES集群</td><td>Elasticsearch</td><td>10.0.0.50:9200</td><td><span class="layui-badge layui-bg-green">连接正常</span></td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button> <button class="layui-btn layui-btn-xs">测试</button></td></tr>
+                            <tr><td>3</td><td>统计局API</td><td>REST API</td><td>https://api.stats.gov.cn</td><td><span class="layui-badge layui-bg-orange">响应慢</span></td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button> <button class="layui-btn layui-btn-xs">测试</button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>layui.use(['element'],function(){});</script>
+</body>
+</html>

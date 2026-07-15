@@ -1,0 +1,107 @@
+<!-- app/templates/admin/roles.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>角色管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">系统管理</a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/admin">工作台</a></dd>
+                        {% for menu in menus %}
+                        {% if menu.get("url") %}
+                        <dd {% if menu['url'] == '/admin/roles' %}class="layui-this"{% end %}><a href="{{ menu['url'] }}">{{ menu['name'] }}</a></dd>
+                        {% end %}
+                        {% end %}
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">角色管理</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" onclick="showAddRole()">新增角色</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>ID</th><th>角色名</th><th>编码</th><th>描述</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                            {% for r in roles %}
+                            <tr>
+                                <td>{{ r['id'] }}</td>
+                                <td>{{ r['name'] }}</td>
+                                <td>{{ r['code'] }}</td>
+                                <td>{{ r['description'] }}</td>
+                                <td>{% if r['status'] == 1 %}<span class="layui-badge layui-bg-green">启用</span>{% else %}<span class="layui-badge">禁用</span>{% end %}</td>
+                                <td>
+                                    {% if r['id'] > 2 %}
+                                    <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteRole({{ r['id'] }})">删除</button>
+                                    {% else %}
+                                    <span style="color:#999">默认角色</span>
+                                    {% end %}
+                                </td>
+                            </tr>
+                            {% end %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+layui.use(['element','layer'],function(){});
+var xsrf = '{{ handler.xsrf_token.decode("utf-8") }}';
+function showAddRole(){
+    layui.layer.open({
+        type:1,title:'新增角色',area:['400px','300px'],
+        content:'<div style="padding:20px;"><form id="addRoleForm">'
+            +'<div class="layui-form-item"><label class="layui-form-label">角色名</label><div class="layui-input-block"><input name="name" class="layui-input"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">编码</label><div class="layui-input-block"><input name="code" class="layui-input"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><input name="description" class="layui-input"></div></div>'
+            +'</form></div>',
+        btn:['确定','取消'],
+        yes:function(index){
+            var f=document.getElementById('addRoleForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/role/add',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                if(d.code===0){layui.layer.close(index);location.reload();}
+                else{layui.layer.msg(d.msg);}
+            });
+        }
+    });
+}
+function deleteRole(id){
+    layui.layer.confirm('确认删除该角色?',function(index){
+        var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+        fetch('/admin/role/delete',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+            layui.layer.close(index);location.reload();
+        });
+    });
+}
+</script>
+</body>
+</html>
+

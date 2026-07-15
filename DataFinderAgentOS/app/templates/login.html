@@ -1,0 +1,28 @@
+<!-- app/templates/login.html -->
+{% extends "base.html" %}
+{% block title %}登录 - 瞭望与问数系统{% end %}
+{% block body %}
+<div class="auth-container">
+    <div class="auth-box">
+        <h2>瞭望与问数系统</h2>
+        <p class="subtitle">DataFinderAgentOS v0.1</p>
+        {% if error %}
+        <p class="error-msg">{{ error }}</p>
+        {% end %}
+        <form method="POST" action="/login">
+            {% module xsrf_form_html() %}
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" name="username" required placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" name="password" required placeholder="请输入密码">
+            </div>
+            <button type="submit" class="btn">登 录</button>
+        </form>
+        <p class="link-text">没有账号？<a href="/register">立即注册</a> | <a href="/admin/login">管理员入口</a></p>
+    </div>
+</div>
+{% end %}
+

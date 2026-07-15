@@ -1,0 +1,60 @@
+<!-- app/templates/admin/collect_rules.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>采集规则 - 瞭望采集</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">瞭望采集</a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/admin/collect/tasks">采集任务</a></dd>
+                        <dd class="layui-this"><a href="/admin/collect/rules">采集规则</a></dd>
+                        <dd><a href="/admin/collect/logs">采集日志</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">采集规则配置</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal">新增规则</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>规则ID</th><th>规则名称</th><th>匹配模式</th><th>提取字段</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                            <tr><td>#R001</td><td>标题提取</td><td>XPath</td><td>title, date, content</td><td><span class="layui-badge layui-bg-green">启用</span></td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button> <button class="layui-btn layui-btn-xs layui-btn-danger">删除</button></td></tr>
+                            <tr><td>#R002</td><td>列表翻页</td><td>CSS Selector</td><td>links, pagination</td><td><span class="layui-badge layui-bg-green">启用</span></td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button> <button class="layui-btn layui-btn-xs layui-btn-danger">删除</button></td></tr>
+                            <tr><td>#R003</td><td>API响应解析</td><td>JSONPath</td><td>data.items[*]</td><td><span class="layui-badge layui-bg-green">启用</span></td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button> <button class="layui-btn layui-btn-xs layui-btn-danger">删除</button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>layui.use(['element'],function(){});</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!-- app/templates/admin/models_list.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模型管理 - 模型引擎</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">模型引擎</a>
+                    <dl class="layui-nav-child">
+                        <dd class="layui-this"><a href="/admin/models/list">模型管理</a></dd>
+                        <dd><a href="/admin/models/train">训练任务</a></dd>
+                        <dd><a href="/admin/models/inference">推理服务</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">模型管理</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal">注册模型</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>模型名称</th><th>版本</th><th>类型</th><th>参数量</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                            <tr><td>sentiment-bert</td><td>v2.1</td><td>分类</td><td>110M</td><td><span class="layui-badge layui-bg-green">已部署</span></td><td><button class="layui-btn layui-btn-xs">详情</button></td></tr>
+                            <tr><td>ner-bilstm</td><td>v1.3</td><td>NER</td><td>25M</td><td><span class="layui-badge layui-bg-green">已部署</span></td><td><button class="layui-btn layui-btn-xs">详情</button></td></tr>
+                            <tr><td>question-llm</td><td>v0.5</td><td>生成</td><td>7B</td><td><span class="layui-badge layui-bg-cyan">训练中</span></td><td><button class="layui-btn layui-btn-xs">详情</button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>layui.use(['element'],function(){});</script>
+</body>
+</html>

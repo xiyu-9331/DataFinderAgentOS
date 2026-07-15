@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭望管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <style>
+        body{margin:0;background:#0a0e1a;color:#e0e0e0;font-family:'Microsoft YaHei',sans-serif;}
+        .watch-container{display:flex;flex-direction:column;height:100vh;padding:20px;}
+        .zone-a{padding:20px;background:#111827;border-radius:12px;margin-bottom:16px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+        .zone-a input{flex:1;padding:12px 16px;border:1px solid #2a3a5c;border-radius:8px;background:#0d1525;color:#fff;font-size:15px;}
+        .zone-a input:focus{outline:none;border-color:#4a9eff;box-shadow:0 0 8px rgba(74,158,255,0.3);}
+        .zone-a button{padding:12px 24px;background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;border:none;border-radius:8px;font-size:15px;cursor:pointer;}
+        .zone-a button:hover{background:linear-gradient(135deg,#3a8eef,#1d4ed8);}
+        .zone-b{padding:16px 20px;background:#111827;border-radius:12px;margin-bottom:16px;box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+        .zone-b h3{margin:0 0 12px 0;font-size:14px;color:#8899aa;}
+        .source-list{display:flex;flex-wrap:wrap;gap:10px;}
+        .source-item{padding:8px 16px;background:#1a2540;border:1px solid #2a3a5c;border-radius:6px;cursor:pointer;font-size:13px;transition:all 0.2s;}
+        .source-item.active{background:#1d4ed8;border-color:#4a9eff;color:#fff;}
+        .source-item:hover{border-color:#4a9eff;}
+        .zone-c{flex:1;overflow-y:auto;padding:16px 20px;background:#111827;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+        .zone-c h3{margin:0 0 16px 0;font-size:14px;color:#8899aa;}
+        .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+        .result-card{background:#1a2540;border:1px solid #2a3a5c;border-radius:10px;padding:16px;transition:all 0.2s;}
+        .result-card:hover{border-color:#4a9eff;transform:translateY(-2px);box-shadow:0 8px 20px rgba(74,158,255,0.1);}
+        .result-card .title{font-size:14px;font-weight:bold;color:#fff;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+        .result-card .summary{font-size:12px;color:#8899aa;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+        .result-card img{width:100%;height:100px;object-fit:cover;border-radius:6px;margin-bottom:8px;}
+        .pagination{text-align:center;margin-top:16px;}
+        .pagination a{display:inline-block;padding:6px 12px;margin:0 4px;border-radius:4px;background:#1a2540;color:#8899aa;text-decoration:none;}
+        .pagination a.active{background:#4a9eff;color:#fff;}
+        .back-link{color:#4a9eff;text-decoration:none;font-size:13px;}
+    </style>
+</head>
+<body>
+<div class="watch-container">
+    <div style="margin-bottom:10px;"><a href="/admin" class="back-link">← 返回管理台</a></div>
+    <!-- A区：搜索 -->
+    <div class="zone-a">
+        <input type="text" id="keyword" value="{{ keyword }}" placeholder="输入关键字后点击采集按钮，通过瞭源规则发起请求...">
+        <button onclick="doCollect()">采 集</button>
+    </div>
+    <!-- B区：瞭源规则列表 -->
+    <div class="zone-b">
+        <h3>可用瞭源（点击选择/取消）</h3>
+        <div class="source-list">
+            {% for s in sources %}
+            <div class="source-item active" data-id="{{ s['id'] }}" onclick="toggleSource(this)">{{ s['name'] }}</div>
+            {% end %}
+            {% if not sources %}
+            <span style="color:#666;">暂无可用瞭源，请在瞭源管理中添加</span>
+            {% end %}
+        </div>
+    </div>
+    <!-- C区：采集结果 -->
+    <div class="zone-c">
+        <h3>采集结果（共 {{ total }} 条）</h3>
+        <div class="result-grid" id="resultGrid">
+            {% for r in results %}
+            <div class="result-card">
+                {% if r.get('image') %}<img src="{{ r['image'] }}" onerror="this.style.display='none'">{% end %}
+                <div class="title">{{ r['title'] or '无标题' }}</div>
+                <div class="summary">{{ r['summary'] or r.get('raw_data','')[:100] }}</div>
+                {% if r.get('url') %}<a href="{{ r['url'] }}" target="_blank" style="color:#4a9eff;font-size:12px;margin-top:6px;display:block;">查看原文</a>{% end %}
+            </div>
+            {% end %}
+            {% if not results %}
+            <div style="grid-column:1/-1;text-align:center;color:#666;padding:40px;">输入关键字并点击采集，结果将显示在这里</div>
+            {% end %}
+        </div>
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% for p in range(1, total_pages + 1) %}
+            <a href="/admin/watch?page={{ p }}&keyword={{ keyword }}" class="{% if p == page %}active{% end %}">{{ p }}</a>
+            {% end %}
+        </div>
+        {% end %}
+    </div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+var xsrf = document.cookie.match(/_xsrf=([^;]+)/)[1];
+
+function toggleSource(el){
+    el.classList.toggle('active');
+}
+
+function doCollect(){
+    var keyword = document.getElementById('keyword').value.trim();
+    if(!keyword){alert('请输入关键字');return;}
+
+    var items = document.querySelectorAll('.source-item.active');
+    var ids = [];
+    items.forEach(function(el){ids.push(el.dataset.id);});
+    if(ids.length===0){alert('请至少选择一个瞭源');return;}
+
+    var fd = new FormData();
+    fd.append('keyword', keyword);
+    fd.append('source_ids', ids.join(','));
+    fd.append('_xsrf', xsrf);
+
+    document.getElementById('resultGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#4a9eff;">采集中...</div>';
+
+    fetch('/admin/watch/collect',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        if(d.code===0){
+            var html='';
+            d.data.forEach(function(r){
+                html+='<div class="result-card">';
+                if(r.image) html+='<img src="'+r.image+'" onerror="this.style.display=\'none\'">';
+                html+='<div class="title">'+(r.title||'无标题')+'</div>';
+                html+='<div class="summary">'+(r.summary||'')+'</div>';
+                if(r.url) html+='<a href="'+r.url+'" target="_blank" style="color:#4a9eff;font-size:12px;margin-top:6px;display:block;">查看原文</a>';
+                html+='</div>';
+            });
+            if(!html) html='<div style="grid-column:1/-1;text-align:center;color:#666;padding:40px;">未获取到结果</div>';
+            document.getElementById('resultGrid').innerHTML = html;
+        }
+    });
+}
+</script>
+</body>
+</html>

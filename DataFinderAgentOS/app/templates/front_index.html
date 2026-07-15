@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能问数 - 瞭望与问数系统</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:#0a0e1a;color:#e0e0e0;font-family:'Microsoft YaHei',sans-serif;height:100vh;display:flex;}
+        .sidebar{width:260px;background:#111827;border-right:1px solid #1e293b;display:flex;flex-direction:column;height:100vh;}
+        .sidebar-header{padding:20px;border-bottom:1px solid #1e293b;}
+        .sidebar-header h2{font-size:16px;color:#fff;margin-bottom:10px;}
+        .btn-new{width:100%;padding:10px;background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;}
+        .session-list{flex:1;overflow-y:auto;padding:10px;}
+        .session-item{padding:10px 12px;border-radius:6px;cursor:pointer;font-size:13px;color:#8899aa;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .session-item:hover,.session-item.active{background:#1e293b;color:#fff;}
+        .sidebar-footer{padding:15px;border-top:1px solid #1e293b;font-size:12px;}
+        .sidebar-footer a{color:#4a9eff;text-decoration:none;margin-right:12px;}
+        .main{flex:1;display:flex;flex-direction:column;height:100vh;}
+        .main-header{padding:12px 24px;background:#111827;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;}
+        .main-header .model-select{padding:6px 12px;background:#1e293b;border:1px solid #2a3a5c;border-radius:6px;color:#ccc;font-size:12px;}
+        .main-header .user-info{font-size:13px;color:#8899aa;}
+        .main-header .user-info a{color:#ef4444;text-decoration:none;margin-left:10px;}
+        .chat-area{flex:1;overflow-y:auto;padding:24px;}
+        .welcome{text-align:center;padding:80px 20px;color:#555;}
+        .welcome h1{font-size:24px;color:#fff;margin-bottom:12px;background:linear-gradient(90deg,#4a9eff,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .welcome p{font-size:14px;margin-bottom:20px;}
+        .agent-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;}
+        .agent-tag{padding:6px 14px;background:#1e293b;border:1px solid #2a3a5c;border-radius:20px;font-size:12px;color:#8899aa;cursor:pointer;}
+        .agent-tag:hover{border-color:#4a9eff;color:#4a9eff;}
+        .msg{margin-bottom:16px;display:flex;}
+        .msg.user{justify-content:flex-end;}
+        .msg .bubble{max-width:70%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;}
+        .msg.user .bubble{background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;border-bottom-right-radius:4px;}
+        .msg.assistant .bubble{background:#1a2540;color:#e0e0e0;border:1px solid #2a3a5c;border-bottom-left-radius:4px;}
+        .msg .meta{font-size:11px;color:#555;margin-top:4px;}
+        .input-area{padding:16px 24px;background:#111827;border-top:1px solid #1e293b;display:flex;gap:12px;}
+        .input-area textarea{flex:1;padding:12px 16px;border:1px solid #2a3a5c;border-radius:8px;background:#0d1525;color:#fff;font-size:14px;resize:none;height:48px;line-height:24px;}
+        .input-area textarea:focus{outline:none;border-color:#4a9eff;}
+        .input-area button{padding:12px 20px;background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;}
+        .input-area button:disabled{opacity:0.5;}
+        .input-hint{font-size:11px;color:#555;padding:4px 24px;background:#111827;}
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>瞭望与问数</h2>
+        <button class="btn-new" onclick="newSession()">+ 新对话</button>
+    </div>
+    <div class="session-list" id="sessionList">
+        {% for s in sessions %}
+        <div class="session-item" data-id="{{ s['id'] }}" onclick="loadSession({{ s['id'] }})">{{ s['title'] }}</div>
+        {% end %}
+    </div>
+    <div class="sidebar-footer">
+        <a href="/front/tasks">任务列表</a>
+        <a href="/logout">退出</a>
+        <span style="float:right;color:#555;">{{ username }}</span>
+    </div>
+</div>
+<div class="main">
+    <div class="main-header">
+        <div>
+            <select class="model-select" id="modelSelect" onchange="switchModel()">
+                {% for m in models %}
+                <option value="{{ m['id'] }}" {% if default_model and m['id'] == default_model['id'] %}selected{% end %}>{{ m['name'] }} ({{ m['category'] }})</option>
+                {% end %}
+                {% if not models %}
+                <option value="0">暂无模型</option>
+                {% end %}
+            </select>
+        </div>
+        <div class="user-info">
+            {{ username }} <a href="/logout">退出</a>
+        </div>
+    </div>
+    <div class="chat-area" id="chatArea">
+        <div class="welcome" id="welcomeScreen">
+            <h1>智能问数，数据洞察</h1>
+            <p>直接输入问题，或使用 @数字员工 调度专属能力</p>
+            <div class="agent-tags">
+                {% for a in agents %}
+                <div class="agent-tag" onclick="insertAgent('@{{ a['code'] }} ')">@{{ a['code'] }} - {{ a['name'] }}</div>
+                {% end %}
+            </div>
+        </div>
+    </div>
+    <div class="input-hint">提示：输入 @员工编码 + 空格 + 指令 可调度数字员工，如 @weather 成都</div>
+    <div class="input-area">
+        <textarea id="msgInput" placeholder="输入问题... (Enter发送，Shift+Enter换行)" onkeydown="handleKey(event)"></textarea>
+        <button id="sendBtn" onclick="sendMessage()">发送</button>
+    </div>
+</div>
+<script>
+var xsrf = document.cookie.match(/_xsrf=([^;]+)/)[1];
+var currentSession = 0;
+
+function newSession(){
+    var modelId = document.getElementById('modelSelect').value;
+    var fd = new FormData();
+    fd.append('model_id', modelId);
+    fd.append('_xsrf', xsrf);
+    fetch('/front/session/new', {method:'POST', body:fd}).then(r=>r.json()).then(d=>{
+        if(d.code===0){
+            currentSession = d.session_id;
+            document.getElementById('chatArea').innerHTML = '';
+            document.getElementById('welcomeScreen')&&(document.getElementById('welcomeScreen').style.display='none');
+        }
+    });
+}
+
+function loadSession(id){
+    currentSession = id;
+    document.querySelectorAll('.session-item').forEach(el=>el.classList.remove('active'));
+    document.querySelector('[data-id="'+id+'"]').classList.add('active');
+    fetch('/front/messages?session_id='+id).then(r=>r.json()).then(d=>{
+        var area = document.getElementById('chatArea');
+        area.innerHTML = '';
+        d.data.forEach(function(msg){
+            appendMsg(msg.role, msg.content, msg.agent_code, msg.tokens_used);
+        });
+        area.scrollTop = area.scrollHeight;
+    });
+}
+
+function sendMessage(){
+    var input = document.getElementById('msgInput');
+    var msg = input.value.trim();
+    if(!msg) return;
+
+    // 隐藏欢迎屏
+    var ws = document.getElementById('welcomeScreen');
+    if(ws) ws.style.display='none';
+
+    appendMsg('user', msg, '', 0);
+    input.value = '';
+
+    document.getElementById('sendBtn').disabled = true;
+    appendMsg('assistant', '思考中...', '', 0, 'loading');
+
+    var fd = new FormData();
+    fd.append('session_id', currentSession);
+    fd.append('message', msg);
+    fd.append('_xsrf', xsrf);
+
+    fetch('/front/send', {method:'POST', body:fd}).then(r=>r.json()).then(d=>{
+        removeLoading();
+        if(d.code===0){
+            currentSession = d.session_id;
+            var agentName = d.agent ? '['+d.agent+'] ' : '';
+            appendMsg('assistant', agentName + d.content, '', d.tokens||0);
+        } else {
+            appendMsg('assistant', '错误: '+d.msg, '', 0);
+        }
+        document.getElementById('sendBtn').disabled = false;
+        document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+    }).catch(e=>{
+        removeLoading();
+        appendMsg('assistant', '网络错误', '', 0);
+        document.getElementById('sendBtn').disabled = false;
+    });
+}
+
+function appendMsg(role, content, agent, tokens, id){
+    var area = document.getElementById('chatArea');
+    var div = document.createElement('div');
+    div.className = 'msg ' + role;
+    if(id) div.id = id;
+    var meta = tokens > 0 ? '<div class="meta">'+tokens+' tokens</div>' : '';
+    div.innerHTML = '<div><div class="bubble">' + escHtml(content) + '</div>' + meta + '</div>';
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+}
+
+function removeLoading(){
+    var el = document.getElementById('loading');
+    if(el) el.remove();
+}
+
+function insertAgent(text){
+    var input = document.getElementById('msgInput');
+    input.value = text;
+    input.focus();
+}
+
+function handleKey(e){
+    if(e.key==='Enter' && !e.shiftKey){
+        e.preventDefault();
+        sendMessage();
+    }
+}
+
+function switchModel(){
+    var modelId = document.getElementById('modelSelect').value;
+    var fd = new FormData();
+    fd.append('model_id', modelId);
+    fd.append('_xsrf', xsrf);
+    fetch('/front/switch_model', {method:'POST', body:fd}).then(r=>r.json()).then(d=>{});
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+</script>
+</body>
+</html>

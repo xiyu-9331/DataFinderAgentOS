@@ -1,0 +1,16 @@
+<!-- app/templates/base.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}瞭望与问数系统{% end %}</title>
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    {% block head %}{% end %}
+</head>
+<body>
+    {% block body %}{% end %}
+    <script src="{{ static_url('js/base.js') }}"></script>
+    {% block scripts %}{% end %}
+</body>
+</html>

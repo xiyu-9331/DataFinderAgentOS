@@ -1,0 +1,60 @@
+<!-- app/templates/admin/source_api.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>接口管理 - 瞭源管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">瞭源管理</a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/admin/sources/config">数据源配置</a></dd>
+                        <dd><a href="/admin/sources/monitor">数据源监控</a></dd>
+                        <dd class="layui-this"><a href="/admin/sources/api">接口管理</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">API接口管理</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal">注册接口</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>接口名称</th><th>方法</th><th>路径</th><th>认证方式</th><th>调用次数</th><th>操作</th></tr></thead>
+                        <tbody>
+                            <tr><td>获取公告列表</td><td><span class="layui-badge layui-bg-green">GET</span></td><td>/api/v1/notices</td><td>Token</td><td>1,234</td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button></td></tr>
+                            <tr><td>提交采集结果</td><td><span class="layui-badge layui-bg-blue">POST</span></td><td>/api/v1/collect/submit</td><td>Token</td><td>856</td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button></td></tr>
+                            <tr><td>查询经济指标</td><td><span class="layui-badge layui-bg-green">GET</span></td><td>/api/v1/stats/economic</td><td>API Key</td><td>2,451</td><td><button class="layui-btn layui-btn-xs layui-btn-warm">编辑</button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>layui.use(['element'],function(){});</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模型引擎</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <style>
+        body{margin:0;background:linear-gradient(135deg,#0a0e1a 0%,#1a1a3e 100%);color:#e0e0e0;font-family:'Microsoft YaHei',sans-serif;min-height:100vh;}
+        .engine-container{max-width:1200px;margin:0 auto;padding:30px;}
+        .engine-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+        .engine-header h1{font-size:24px;color:#fff;background:linear-gradient(90deg,#4a9eff,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .filter-bar{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+        .filter-bar a{padding:6px 16px;border-radius:20px;background:rgba(255,255,255,0.05);border:1px solid #2a3a5c;color:#8899aa;text-decoration:none;font-size:13px;transition:all 0.2s;}
+        .filter-bar a:hover,.filter-bar a.active{background:rgba(74,158,255,0.15);border-color:#4a9eff;color:#4a9eff;}
+        .model-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;}
+        .model-card{background:rgba(17,24,39,0.8);border:1px solid #2a3a5c;border-radius:16px;padding:24px;position:relative;backdrop-filter:blur(10px);transition:all 0.3s;}
+        .model-card:hover{border-color:#4a9eff;transform:translateY(-4px);box-shadow:0 12px 40px rgba(74,158,255,0.15);}
+        .model-card.is-default{border-color:#a855f7;box-shadow:0 0 20px rgba(168,85,247,0.2);}
+        .model-card .badge-default{position:absolute;top:12px;right:12px;background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;padding:3px 10px;border-radius:10px;font-size:11px;}
+        .model-card .name{font-size:18px;font-weight:bold;color:#fff;margin-bottom:6px;}
+        .model-card .category{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;background:rgba(74,158,255,0.15);color:#4a9eff;margin-bottom:12px;}
+        .model-card .desc{font-size:13px;color:#8899aa;margin-bottom:16px;line-height:1.5;}
+        .model-card .stats{display:flex;gap:20px;margin-bottom:16px;}
+        .model-card .stat-item{text-align:center;}
+        .model-card .stat-item .num{font-size:18px;font-weight:bold;color:#4a9eff;}
+        .model-card .stat-item .label{font-size:11px;color:#666;margin-top:2px;}
+        .model-card .actions{display:flex;gap:8px;flex-wrap:wrap;}
+        .model-card .actions button,.model-card .actions a{padding:6px 14px;border-radius:6px;font-size:12px;border:none;cursor:pointer;text-decoration:none;display:inline-block;}
+        .btn-chat{background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;}
+        .btn-settings{background:rgba(255,255,255,0.1);color:#ccc;border:1px solid #2a3a5c !important;}
+        .btn-default{background:rgba(168,85,247,0.2);color:#a855f7;border:1px solid #a855f7 !important;}
+        .btn-delete{background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3) !important;}
+        .btn-add{padding:12px 24px;background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;}
+        .pagination{text-align:center;margin-top:24px;}
+        .pagination a{display:inline-block;padding:6px 14px;margin:0 4px;border-radius:6px;background:rgba(255,255,255,0.05);border:1px solid #2a3a5c;color:#8899aa;text-decoration:none;}
+        .pagination a.active{background:#4a9eff;color:#fff;border-color:#4a9eff;}
+        .back-link{color:#4a9eff;text-decoration:none;font-size:13px;}
+    </style>
+</head>
+<body>
+<div class="engine-container">
+    <div style="margin-bottom:10px;"><a href="/admin" class="back-link">← 返回管理台</a></div>
+    <div class="engine-header">
+        <h1>模型引擎</h1>
+        <button class="btn-add" onclick="showAddModel()">+ 接入模型</button>
+    </div>
+    <div class="filter-bar">
+        <a href="/admin/model_engine" class="{% if not category %}active{% end %}">全部</a>
+        <a href="/admin/model_engine?category=text" class="{% if category == 'text' %}active{% end %}">文本</a>
+        <a href="/admin/model_engine?category=image" class="{% if category == 'image' %}active{% end %}">图像</a>
+        <a href="/admin/model_engine?category=audio" class="{% if category == 'audio' %}active{% end %}">音频</a>
+        <a href="/admin/model_engine?category=video" class="{% if category == 'video' %}active{% end %}">视频</a>
+        <a href="/admin/model_engine?category=multimodal" class="{% if category == 'multimodal' %}active{% end %}">多模态</a>
+        <a href="/admin/model_engine?category=embedding" class="{% if category == 'embedding' %}active{% end %}">嵌入</a>
+    </div>
+    <div class="model-grid">
+        {% for m in models %}
+        <div class="model-card {% if m['is_default'] %}is-default{% end %}">
+            {% if m['is_default'] %}<span class="badge-default">默认模型</span>{% end %}
+            <div class="name">{{ m['name'] }}</div>
+            <span class="category">{{ m['category'] }}</span>
+            <div class="desc">{{ m['description'] or m['code'] }}</div>
+            <div class="stats">
+                <div class="stat-item"><div class="num">{{ m['total_calls'] }}</div><div class="label">调用次数</div></div>
+                <div class="stat-item"><div class="num">{{ m['total_tokens'] }}</div><div class="label">总Tokens</div></div>
+                <div class="stat-item"><div class="num">{{ '%.1f' % m['temperature'] }}</div><div class="label">温度</div></div>
+            </div>
+            <div class="actions">
+                <a href="/admin/model/chat?id={{ m['id'] }}" class="btn-chat">对话</a>
+                <button class="btn-settings" onclick="showSettings({{ m['id'] }})">设置</button>
+                {% if not m['is_default'] %}<button class="btn-default" onclick="setDefault({{ m['id'] }})">设为默认</button>{% end %}
+                <button class="btn-delete" onclick="deleteModel({{ m['id'] }},'{{ m['name'] }}')">删除</button>
+            </div>
+        </div>
+        {% end %}
+        {% if not models %}
+        <div style="grid-column:1/-1;text-align:center;padding:60px;color:#666;">暂无模型，点击"接入模型"添加</div>
+        {% end %}
+    </div>
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% for p in range(1, total_pages + 1) %}
+        <a href="/admin/model_engine?page={{ p }}&category={{ category }}" class="{% if p == page %}active{% end %}">{{ p }}</a>
+        {% end %}
+    </div>
+    {% end %}
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+layui.use(['layer'],function(){});
+var xsrf=document.cookie.match(/_xsrf=([^;]+)/)[1];
+
+function showAddModel(){
+    layui.layer.open({
+        type:1,title:'接入新模型（OpenAI API范式）',area:['550px','450px'],
+        content:'<div style="padding:20px;"><form id="addModelForm">'
+            +'<div class="layui-form-item"><label class="layui-form-label">名称</label><div class="layui-input-block"><input name="name" class="layui-input" placeholder="如：GPT-4o"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">编码</label><div class="layui-input-block"><input name="code" class="layui-input" placeholder="如：gpt-4o（API调用时的model参数）"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">分类</label><div class="layui-input-block"><select name="category"><option value="text">文本</option><option value="image">图像</option><option value="audio">音频</option><option value="video">视频</option><option value="multimodal">多模态</option><option value="embedding">嵌入</option></select></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">Endpoint</label><div class="layui-input-block"><input name="endpoint" class="layui-input" placeholder="https://api.openai.com/v1"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">API Key</label><div class="layui-input-block"><input name="api_key" class="layui-input" placeholder="sk-xxx"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><input name="description" class="layui-input"></div></div>'
+            +'</form></div>',
+        btn:['添加','取消'],
+        yes:function(index){
+            var f=document.getElementById('addModelForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/model/add',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                if(d.code===0){layui.layer.close(index);location.reload();}
+                else{layui.layer.msg(d.msg);}
+            });
+        }
+    });
+}
+
+function showSettings(id){
+    layui.layer.open({
+        type:1,title:'模型设置',area:['500px','420px'],
+        content:'<div style="padding:20px;"><form id="settingsForm">'
+            +'<input type="hidden" name="id" value="'+id+'">'
+            +'<div class="layui-form-item"><label class="layui-form-label">系统提示词</label><div class="layui-input-block"><textarea name="system_prompt" class="layui-textarea" style="height:80px;"></textarea></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">Temperature</label><div class="layui-input-inline" style="width:100px;"><input name="temperature" class="layui-input" value="0.7"></div>'
+            +'<label class="layui-form-label">Top P</label><div class="layui-input-inline" style="width:100px;"><input name="top_p" class="layui-input" value="0.9"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">Max Tokens</label><div class="layui-input-inline" style="width:100px;"><input name="max_tokens" class="layui-input" value="2048"></div>'
+            +'<label class="layui-form-label">上下文数</label><div class="layui-input-inline" style="width:100px;"><input name="context_count" class="layui-input" value="10"></div></div>'
+            +'</form></div>',
+        btn:['保存','取消'],
+        yes:function(index){
+            var f=document.getElementById('settingsForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/model/settings',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                layui.layer.msg(d.msg);layui.layer.close(index);
+            });
+        }
+    });
+}
+
+function setDefault(id){
+    var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+    fetch('/admin/model/set_default',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        layui.layer.msg(d.msg);location.reload();
+    });
+}
+
+function deleteModel(id,name){
+    layui.layer.confirm('确认删除模型「'+name+'」?',function(index){
+        var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+        fetch('/admin/model/delete',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+            layui.layer.close(index);location.reload();
+        });
+    });
+}
+</script>
+</body>
+</html>

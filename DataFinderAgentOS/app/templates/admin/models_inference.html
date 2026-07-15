@@ -1,0 +1,82 @@
+<!-- app/templates/admin/models_inference.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>推理服务 - 模型引擎</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">模型引擎</a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/admin/models/list">模型管理</a></dd>
+                        <dd><a href="/admin/models/train">训练任务</a></dd>
+                        <dd class="layui-this"><a href="/admin/models/inference">推理服务</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-row layui-col-space15">
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">sentiment-bert</div>
+                        <div class="layui-card-body">
+                            <p>状态：<span class="layui-badge layui-bg-green">运行中</span></p>
+                            <p style="margin-top:8px;">QPS：120</p>
+                            <p style="margin-top:8px;">延迟：35ms</p>
+                            <p style="margin-top:8px;">GPU：Tesla T4 × 1</p>
+                            <button class="layui-btn layui-btn-xs" style="margin-top:10px;">停止</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">ner-bilstm</div>
+                        <div class="layui-card-body">
+                            <p>状态：<span class="layui-badge layui-bg-green">运行中</span></p>
+                            <p style="margin-top:8px;">QPS：200</p>
+                            <p style="margin-top:8px;">延迟：18ms</p>
+                            <p style="margin-top:8px;">CPU：4核</p>
+                            <button class="layui-btn layui-btn-xs" style="margin-top:10px;">停止</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">question-llm</div>
+                        <div class="layui-card-body">
+                            <p>状态：<span class="layui-badge layui-bg-gray">未部署</span></p>
+                            <p style="margin-top:8px;">QPS：-</p>
+                            <p style="margin-top:8px;">延迟：-</p>
+                            <p style="margin-top:8px;">等待训练完成</p>
+                            <button class="layui-btn layui-btn-xs layui-btn-disabled" style="margin-top:10px;" disabled>部署</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>layui.use(['element'],function(){});</script>
+</body>
+</html>

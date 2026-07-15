@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字员工管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">数字员工</a>
+                    <dl class="layui-nav-child">
+                        <dd class="layui-this"><a href="/admin/agents">员工管理</a></dd>
+                        <dd><a href="/admin/agents/logs">调用日志</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">数字员工管理</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <form method="GET" action="/admin/agents" style="display:inline;">
+                            <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索员工名称" class="layui-input" style="width:160px;display:inline-block;">
+                            <select name="type" style="width:120px;display:inline-block;" class="layui-input">
+                                <option value="0">全部类型</option>
+                                <option value="1" {% if agent_type == 1 %}selected{% end %}>LLM型</option>
+                                <option value="2" {% if agent_type == 2 %}selected{% end %}>API型</option>
+                            </select>
+                            <button type="submit" class="layui-btn layui-btn-sm">搜索</button>
+                        </form>
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" onclick="showAddAgent()">新增数字员工</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>ID</th><th>名称</th><th>编码(@调用名)</th><th>类型</th><th>描述</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+                        <tbody>
+                            {% for a in agents %}
+                            <tr>
+                                <td>{{ a['id'] }}</td>
+                                <td>{{ a['name'] }}</td>
+                                <td><code>@{{ a['code'] }}</code></td>
+                                <td>{% if a['type'] == 1 %}<span class="layui-badge layui-bg-blue">LLM型</span>{% else %}<span class="layui-badge layui-bg-orange">API型</span>{% end %}</td>
+                                <td>{{ a['description'][:30] }}</td>
+                                <td>{% if a['status'] == 1 %}<span class="layui-badge layui-bg-green">启用</span>{% else %}<span class="layui-badge">禁用</span>{% end %}</td>
+                                <td>{{ a['created_at'] }}</td>
+                                <td>
+                                    <a href="/admin/agent/detail?id={{ a['id'] }}" class="layui-btn layui-btn-xs">配置</a>
+                                    <button class="layui-btn layui-btn-xs layui-btn-warm" onclick="editAgent({{ a['id'] }},'{{ a['name'] }}','{{ a['description'] }}',{{ a['status'] }})">编辑</button>
+                                    <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteAgent({{ a['id'] }},'{{ a['name'] }}')">删除</button>
+                                </td>
+                            </tr>
+                            {% end %}
+                            {% if not agents %}
+                            <tr><td colspan="8" style="text-align:center;color:#999;">暂无数字员工，点击"新增数字员工"创建</td></tr>
+                            {% end %}
+                        </tbody>
+                    </table>
+                    {% if total_pages > 1 %}
+                    <div style="text-align:center;margin-top:15px;">
+                        {% for p in range(1, total_pages + 1) %}
+                        <a href="/admin/agents?page={{ p }}&keyword={{ keyword }}&type={{ agent_type }}" class="layui-btn layui-btn-sm {% if p == page %}{% else %}layui-btn-primary{% end %}">{{ p }}</a>
+                        {% end %}
+                    </div>
+                    {% end %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+layui.use(['element','layer'],function(){});
+var xsrf = document.cookie.match(/_xsrf=([^;]+)/)[1];
+
+function showAddAgent(){
+    layui.layer.open({
+        type:1, title:'新增数字员工', area:['500px','400px'],
+        content:'<div style="padding:20px;"><form id="addAgentForm">'
+            +'<div class="layui-form-item"><label class="layui-form-label">名称</label><div class="layui-input-block"><input name="name" class="layui-input" placeholder="如：采集专员、天气助手"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">调用编码</label><div class="layui-input-block"><input name="code" class="layui-input" placeholder="用户通过@此编码调用，如：weather"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">类型</label><div class="layui-input-block"><select name="type"><option value="1">LLM型（大模型+Prompt+Skill）</option><option value="2">API型（HTTP接口）</option></select></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><textarea name="description" class="layui-textarea" placeholder="该数字员工的职责描述"></textarea></div></div>'
+            +'</form></div>',
+        btn:['创建','取消'],
+        yes:function(index){
+            var f=document.getElementById('addAgentForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/agent/add',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                if(d.code===0){layui.layer.close(index);location.reload();}
+                else{layui.layer.msg(d.msg);}
+            });
+        }
+    });
+}
+
+function editAgent(id, name, desc, status){
+    layui.layer.open({
+        type:1, title:'编辑数字员工', area:['500px','350px'],
+        content:'<div style="padding:20px;"><form id="editAgentForm">'
+            +'<input type="hidden" name="id" value="'+id+'">'
+            +'<div class="layui-form-item"><label class="layui-form-label">名称</label><div class="layui-input-block"><input name="name" class="layui-input" value="'+name+'"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><textarea name="description" class="layui-textarea">'+desc+'</textarea></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">头像URL</label><div class="layui-input-block"><input name="avatar" class="layui-input" placeholder="可选"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">状态</label><div class="layui-input-block"><select name="status"><option value="1" '+(status==1?'selected':'')+'>启用</option><option value="0" '+(status==0?'selected':'')+'>禁用</option></select></div></div>'
+            +'</form></div>',
+        btn:['保存','取消'],
+        yes:function(index){
+            var f=document.getElementById('editAgentForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/agent/update',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                layui.layer.close(index);location.reload();
+            });
+        }
+    });
+}
+
+function deleteAgent(id, name){
+    layui.layer.confirm('确认删除数字员工「'+name+'」？相关配置和技能将一并删除。',function(index){
+        var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+        fetch('/admin/agent/delete',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+            layui.layer.close(index);location.reload();
+        });
+    });
+}
+</script>
+</body>
+</html>

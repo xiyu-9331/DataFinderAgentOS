@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务列表</title>
+    <style>
+        body{margin:0;background:#0a0e1a;color:#e0e0e0;font-family:'Microsoft YaHei',sans-serif;min-height:100vh;padding:30px;}
+        .container{max-width:900px;margin:0 auto;}
+        h1{color:#fff;margin-bottom:20px;}
+        .back{color:#4a9eff;text-decoration:none;font-size:13px;display:inline-block;margin-bottom:16px;}
+        .btn-new{padding:8px 16px;background:linear-gradient(135deg,#4a9eff,#2563eb);color:#fff;border:none;border-radius:6px;cursor:pointer;margin-bottom:16px;}
+        table{width:100%;border-collapse:collapse;}
+        th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #1e293b;font-size:13px;}
+        th{color:#8899aa;}
+        .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;}
+        .badge-done{background:rgba(34,197,94,0.2);color:#22c55e;}
+        .badge-pending{background:rgba(234,179,8,0.2);color:#eab308;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="/" class="back">← 返回问数</a>
+    <h1>我的任务</h1>
+    <button class="btn-new" onclick="showNewTask()">+ 新建任务</button>
+    <table>
+        <thead><tr><th>标题</th><th>数字员工</th><th>状态</th><th>创建时间</th></tr></thead>
+        <tbody>
+            {% for t in tasks %}
+            <tr>
+                <td>{{ t['title'] }}</td>
+                <td>{{ t['agent_code'] or '-' }}</td>
+                <td>{% if t['status'] == 'done' %}<span class="badge badge-done">完成</span>{% else %}<span class="badge badge-pending">进行中</span>{% end %}</td>
+                <td>{{ t['created_at'] }}</td>
+            </tr>
+            {% end %}
+            {% if not tasks %}
+            <tr><td colspan="4" style="text-align:center;color:#555;padding:30px;">暂无任务</td></tr>
+            {% end %}
+        </tbody>
+    </table>
+</div>
+<script>
+var xsrf=document.cookie.match(/_xsrf=([^;]+)/)[1];
+function showNewTask(){
+    var title=prompt('任务标题：');
+    if(!title)return;
+    var agent=prompt('指派数字员工编码（可选，直接回车跳过）：')||'';
+    var fd=new FormData();
+    fd.append('title',title);
+    fd.append('agent_code',agent);
+    fd.append('_xsrf',xsrf);
+    fetch('/front/task/create',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        if(d.code===0)location.reload();
+        else alert(d.msg);
+    });
+}
+</script>
+</body>
+</html>

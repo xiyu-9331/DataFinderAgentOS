@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瞭源管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">瞭望采集</a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/admin/watch">瞭望管理</a></dd>
+                        <dd class="layui-this"><a href="/admin/sources_manage">瞭源管理</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">瞭源管理（采集源+规则配置）</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" onclick="showAddSource()">新增瞭源</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>ID</th><th>名称</th><th>URL</th><th>方法</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                            {% for s in sources %}
+                            <tr>
+                                <td>{{ s['id'] }}</td>
+                                <td>{{ s['name'] }}</td>
+                                <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;">{{ s['url'] }}</td>
+                                <td><span class="layui-badge layui-bg-green">{{ s['method'] }}</span></td>
+                                <td>{% if s['status'] == 1 %}<span class="layui-badge layui-bg-green">启用</span>{% else %}<span class="layui-badge">禁用</span>{% end %}</td>
+                                <td>
+                                    <button class="layui-btn layui-btn-xs" onclick="testSource({{ s['id'] }})">测试</button>
+                                    <button class="layui-btn layui-btn-xs layui-btn-warm" onclick="editSource({{ s['id'] }})">编辑</button>
+                                    <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteSource({{ s['id'] }})">删除</button>
+                                </td>
+                            </tr>
+                            {% end %}
+                            {% if not sources %}
+                            <tr><td colspan="6" style="text-align:center;color:#999;">暂无瞭源</td></tr>
+                            {% end %}
+                        </tbody>
+                    </table>
+                    {% if total_pages > 1 %}
+                    <div style="text-align:center;margin-top:15px;">
+                        {% for p in range(1, total_pages + 1) %}
+                        <a href="/admin/sources_manage?page={{ p }}" class="layui-btn layui-btn-sm {% if p == page %}{% else %}layui-btn-primary{% end %}">{{ p }}</a>
+                        {% end %}
+                    </div>
+                    {% end %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+layui.use(['element','layer'],function(){});
+var xsrf=document.cookie.match(/_xsrf=([^;]+)/)[1];
+
+function showAddSource(){
+    layui.layer.open({
+        type:1,title:'新增瞭源',area:['550px','480px'],
+        content:'<div style="padding:20px;"><form id="addSourceForm">'
+            +'<div class="layui-form-item"><label class="layui-form-label">名称</label><div class="layui-input-block"><input name="name" class="layui-input" placeholder="如：百度搜索"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">URL</label><div class="layui-input-block"><input name="url" class="layui-input" placeholder="https://api.xxx.com/search?q={keyword}"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">方法</label><div class="layui-input-block"><select name="method"><option value="GET">GET</option><option value="POST">POST</option></select></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">Headers</label><div class="layui-input-block"><textarea name="headers" class="layui-textarea" placeholder=\'{"User-Agent":"Mozilla/5.0","Cookie":"xxx"}\'>{}</textarea></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">参数</label><div class="layui-input-block"><textarea name="params" class="layui-textarea" placeholder=\'{"q":"{keyword}","page":"1"}\'>{}</textarea></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><input name="description" class="layui-input"></div></div>'
+            +'</form></div>',
+        btn:['添加','取消'],
+        yes:function(index){
+            var f=document.getElementById('addSourceForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/source/add',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                if(d.code===0){layui.layer.close(index);location.reload();}
+                else{layui.layer.msg(d.msg);}
+            });
+        }
+    });
+}
+
+function testSource(id){
+    var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+    fetch('/admin/source/test',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        if(d.success){
+            layui.layer.open({type:1,title:'测试结果 - 状态'+d.status,area:['600px','400px'],content:'<pre style="padding:20px;overflow:auto;max-height:350px;">'+d.data+'</pre>'});
+        } else {
+            layui.layer.msg('测试失败: '+d.msg);
+        }
+    });
+}
+
+function editSource(id){layui.layer.msg('请在列表中直接操作或重新添加');}
+function deleteSource(id){
+    layui.layer.confirm('确认删除?',function(index){
+        var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+        fetch('/admin/source/delete',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+            layui.layer.close(index);location.reload();
+        });
+    });
+}
+</script>
+</body>
+</html>

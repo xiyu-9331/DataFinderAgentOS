@@ -1,0 +1,131 @@
+<!-- app/templates/admin/users.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">系统管理</a>
+                    <dl class="layui-nav-child">
+                        <dd><a href="/admin">工作台</a></dd>
+                        {% for menu in menus %}
+                        {% if menu.get("url") %}
+                        <dd {% if menu['url'] == '/admin/users' %}class="layui-this"{% end %}><a href="{{ menu['url'] }}">{{ menu['name'] }}</a></dd>
+                        {% end %}
+                        {% end %}
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <div class="layui-card">
+                <div class="layui-card-header">用户管理</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <form method="GET" action="/admin/users" style="display:inline;">
+                            <input type="text" name="keyword" value="{{ keyword }}" placeholder="搜索用户名" class="layui-input" style="width:200px;display:inline-block;">
+                            <button type="submit" class="layui-btn layui-btn-sm">搜索</button>
+                        </form>
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" onclick="showAddUser()">新增用户</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead>
+                            <tr><th>ID</th><th>用户名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                            <tr>
+                                <td>{{ u['id'] }}</td>
+                                <td>{{ u['username'] }}</td>
+                                <td>{{ u.get('role_name', '未知') }}</td>
+                                <td>{% if u['status'] == 1 %}<span class="layui-badge layui-bg-green">启用</span>{% else %}<span class="layui-badge">禁用</span>{% end %}</td>
+                                <td>{{ u['created_at'] }}</td>
+                                <td>
+                                    {% if u['username'] != 'admin' %}
+                                    <button class="layui-btn layui-btn-xs" onclick="editUser({{ u['id'] }}, {{ u['role_id'] }}, {{ u['status'] }})">编辑</button>
+                                    <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteUser({{ u['id'] }})">删除</button>
+                                    {% else %}
+                                    <span style="color:#999">系统管理员</span>
+                                    {% end %}
+                                </td>
+                            </tr>
+                            {% end %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+layui.use(['element', 'layer', 'form'], function(){});
+var xsrf = '{{ handler.xsrf_token.decode("utf-8") }}';
+function showAddUser(){
+    layui.layer.open({
+        type:1, title:'新增用户', area:['400px','320px'],
+        content:'<div style="padding:20px;"><form id="addForm">'
+            +'<div class="layui-form-item"><label class="layui-form-label">用户名</label><div class="layui-input-block"><input name="username" class="layui-input"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">密码</label><div class="layui-input-block"><input name="password" type="password" class="layui-input"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">角色</label><div class="layui-input-block"><select name="role_id">{% for r in roles %}<option value="{{ r["id"] }}">{{ r["name"] }}</option>{% end %}</select></div></div>'
+            +'</form></div>',
+        btn:['确定','取消'],
+        yes:function(index){
+            var f=document.getElementById('addForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/user/add',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                if(d.code===0){layui.layer.close(index);location.reload();}
+                else{layui.layer.msg(d.msg);}
+            });
+        }
+    });
+}
+function deleteUser(id){
+    layui.layer.confirm('确认删除该用户?',function(index){
+        var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+        fetch('/admin/user/delete',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+            layui.layer.close(index);location.reload();
+        });
+    });
+}
+function editUser(id, roleId, status){
+    layui.layer.open({
+        type:1, title:'编辑用户', area:['400px','280px'],
+        content:'<div style="padding:20px;"><form id="editForm">'
+            +'<input type="hidden" name="id" value="'+id+'">'
+            +'<div class="layui-form-item"><label class="layui-form-label">角色</label><div class="layui-input-block"><select name="role_id">{% for r in roles %}<option value="{{ r["id"] }}">{{ r["name"] }}</option>{% end %}</select></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">状态</label><div class="layui-input-block"><select name="status"><option value="1">启用</option><option value="0">禁用</option></select></div></div>'
+            +'</form></div>',
+        btn:['确定','取消'],
+        yes:function(index){
+            var f=document.getElementById('editForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/user/update',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                layui.layer.close(index);location.reload();
+            });
+        }
+    });
+}
+</script>
+</body>
+</html>

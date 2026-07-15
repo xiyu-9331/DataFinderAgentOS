@@ -1,0 +1,25 @@
+<!-- app/templates/index.html -->
+{% extends "base.html" %}
+{% block title %}问数 - 瞭望与问数系统{% end %}
+{% block body %}
+<div class="user-wrapper">
+    <div class="user-topbar">
+        <span class="logo">瞭望与问数</span>
+        <span class="user-info">{{ username }} <a href="/logout">退出</a></span>
+    </div>
+    <div class="user-main">
+        <h1>智能问数，数据洞察</h1>
+        <p class="desc">向数字员工提问，即刻获取数据分析结果</p>
+        <div class="query-box">
+            <input type="text" placeholder="请输入您的数据问题...">
+            <button>提问</button>
+        </div>
+        <div class="agent-cards">
+            <div class="agent-card">📊<br>数据查询</div>
+            <div class="agent-card">📈<br>趋势分析</div>
+            <div class="agent-card">🔍<br>异常检测</div>
+        </div>
+    </div>
+</div>
+{% end %}
+

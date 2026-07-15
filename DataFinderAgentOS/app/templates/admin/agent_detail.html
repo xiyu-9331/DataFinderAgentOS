@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ agent['name'] }} - 数字员工配置</title>
+    <link rel="stylesheet" href="{{ static_url('dist/layui/css/layui.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
+</head>
+<body class="layui-layout-body">
+<div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+        <div class="layui-logo">瞭望与问数系统</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="javascript:;">{{ username }}</a>
+                <dl class="layui-nav-child"><dd><a href="/logout">退出</a></dd></dl>
+            </li>
+        </ul>
+    </div>
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree">
+                <li class="layui-nav-item layui-nav-itemed">
+                    <a href="javascript:;">数字员工</a>
+                    <dl class="layui-nav-child">
+                        <dd class="layui-this"><a href="/admin/agents">员工管理</a></dd>
+                        <dd><a href="/admin/agents/logs">调用日志</a></dd>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="layui-body">
+        <div style="padding:20px;">
+            <!-- 基本信息 -->
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    <a href="/admin/agents" style="margin-right:10px;">← 返回列表</a>
+                    {{ agent['name'] }}
+                    {% if agent['type'] == 1 %}<span class="layui-badge layui-bg-blue">LLM型</span>{% else %}<span class="layui-badge layui-bg-orange">API型</span>{% end %}
+                    <code style="margin-left:10px;">@{{ agent['code'] }}</code>
+                </div>
+                <div class="layui-card-body">
+                    <p>{{ agent['description'] or '暂无描述' }}</p>
+                </div>
+            </div>
+
+            {% if agent['type'] == 1 %}
+            <!-- LLM型配置 -->
+            <div class="layui-card" style="margin-top:15px;">
+                <div class="layui-card-header">模型配置（LLM + Prompt）</div>
+                <div class="layui-card-body">
+                    <form id="llmForm" class="layui-form">
+                        <input type="hidden" name="agent_id" value="{{ agent['id'] }}">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">模型名称</label>
+                            <div class="layui-input-block"><input name="model_name" class="layui-input" value="{{ llm_config['model_name'] if llm_config else '' }}" placeholder="如：qwen3.5-plus, gpt-4o"></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">模型端点</label>
+                            <div class="layui-input-block"><input name="model_endpoint" class="layui-input" value="{{ llm_config['model_endpoint'] if llm_config else '' }}" placeholder="如：https://api.openai.com/v1"></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">System Prompt</label>
+                            <div class="layui-input-block"><textarea name="system_prompt" class="layui-textarea" style="height:120px;">{{ llm_config['system_prompt'] if llm_config else '' }}</textarea></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">Temperature</label>
+                            <div class="layui-input-inline" style="width:100px;"><input name="temperature" class="layui-input" value="{{ llm_config['temperature'] if llm_config else 0.7 }}"></div>
+                            <label class="layui-form-label">MaxTokens</label>
+                            <div class="layui-input-inline" style="width:100px;"><input name="max_tokens" class="layui-input" value="{{ llm_config['max_tokens'] if llm_config else 2048 }}"></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">Crawl4AI</label>
+                            <div class="layui-input-block">
+                                <select name="use_crawl4ai">
+                                    <option value="0" {% if not llm_config or not llm_config['use_crawl4ai'] %}selected{% end %}>不启用</option>
+                                    <option value="1" {% if llm_config and llm_config['use_crawl4ai'] %}selected{% end %}>启用</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">Crawl4AI配置</label>
+                            <div class="layui-input-block"><textarea name="crawl4ai_config" class="layui-textarea" placeholder="JSON格式的crawl4ai配置，不启用可留空">{{ llm_config['crawl4ai_config'] if llm_config else '' }}</textarea></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <div class="layui-input-block"><button type="button" class="layui-btn" onclick="saveLLM()">保存模型配置</button></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 技能管理 -->
+            <div class="layui-card" style="margin-top:15px;">
+                <div class="layui-card-header">技能管理（Skill，可选能力增强）</div>
+                <div class="layui-card-body">
+                    <div style="margin-bottom:15px;">
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" onclick="showAddSkill()">添加技能</button>
+                    </div>
+                    <table class="layui-table">
+                        <thead><tr><th>技能名称</th><th>类型</th><th>配置</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                            {% for s in skills %}
+                            <tr>
+                                <td>{{ s['skill_name'] }}</td>
+                                <td>{{ s['skill_type'] }}</td>
+                                <td><code>{{ s['skill_config'][:50] }}</code></td>
+                                <td>{% if s['status'] == 1 %}<span class="layui-badge layui-bg-green">启用</span>{% else %}<span class="layui-badge">禁用</span>{% end %}</td>
+                                <td><button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteSkill({{ s['id'] }})">删除</button></td>
+                            </tr>
+                            {% end %}
+                            {% if not skills %}
+                            <tr><td colspan="5" style="text-align:center;color:#999;">暂无技能，基础能力仅需模型+Prompt即可工作</td></tr>
+                            {% end %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- API型配置 -->
+            <div class="layui-card" style="margin-top:15px;">
+                <div class="layui-card-header">API接口配置</div>
+                <div class="layui-card-body">
+                    <form id="apiForm" class="layui-form">
+                        <input type="hidden" name="agent_id" value="{{ agent['id'] }}">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">请求方法</label>
+                            <div class="layui-input-inline" style="width:120px;">
+                                <select name="method">
+                                    <option value="GET" {% if api_config and api_config['method'] == 'GET' %}selected{% end %}>GET</option>
+                                    <option value="POST" {% if api_config and api_config['method'] == 'POST' %}selected{% end %}>POST</option>
+                                    <option value="PUT" {% if api_config and api_config['method'] == 'PUT' %}selected{% end %}>PUT</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">接口地址</label>
+                            <div class="layui-input-block"><input name="endpoint" class="layui-input" value="{{ api_config['endpoint'] if api_config else '' }}" placeholder="https://api.example.com/weather"></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">Headers</label>
+                            <div class="layui-input-block"><textarea name="headers" class="layui-textarea" placeholder='{"Authorization": "Bearer xxx"}'>{{ api_config['headers'] if api_config else '{}' }}</textarea></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">参数模板</label>
+                            <div class="layui-input-block"><textarea name="params" class="layui-textarea" placeholder='{"city": "{input}"}  {input}为用户输入占位符'>{{ api_config['params'] if api_config else '{}' }}</textarea></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">Body模板</label>
+                            <div class="layui-input-block"><textarea name="body_template" class="layui-textarea" placeholder="POST请求的body模板，GET可留空">{{ api_config['body_template'] if api_config else '' }}</textarea></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">响应类型</label>
+                            <div class="layui-input-inline" style="width:120px;">
+                                <select name="response_type">
+                                    <option value="json" {% if api_config and api_config['response_type'] == 'json' %}selected{% end %}>JSON</option>
+                                    <option value="card" {% if api_config and api_config['response_type'] == 'card' %}selected{% end %}>数据卡片</option>
+                                    <option value="text" {% if api_config and api_config['response_type'] == 'text' %}selected{% end %}>纯文本</option>
+                                </select>
+                            </div>
+                            <label class="layui-form-label">超时(秒)</label>
+                            <div class="layui-input-inline" style="width:80px;"><input name="timeout" class="layui-input" value="{{ api_config['timeout'] if api_config else 30 }}"></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">卡片模板</label>
+                            <div class="layui-input-block"><textarea name="card_template" class="layui-textarea" style="height:100px;" placeholder="HTML卡片模板，可用 {data.xxx} 引用响应字段">{{ api_config['card_template'] if api_config else '' }}</textarea></div>
+                        </div>
+                        <div class="layui-form-item">
+                            <div class="layui-input-block"><button type="button" class="layui-btn" onclick="saveAPI()">保存API配置</button></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% end %}
+
+            <!-- 预览测试 -->
+            <div class="layui-card" style="margin-top:15px;">
+                <div class="layui-card-header">调用预览</div>
+                <div class="layui-card-body">
+                    <div class="layui-form-item">
+                        <div class="layui-input-inline" style="width:400px;">
+                            <input id="previewInput" class="layui-input" placeholder="输入测试指令，如：成都今天天气">
+                        </div>
+                        <button class="layui-btn" onclick="previewAgent()">模拟调用</button>
+                    </div>
+                    <div id="previewResult" style="margin-top:10px;padding:15px;background:#f9f9f9;border-radius:4px;min-height:60px;white-space:pre-wrap;font-family:monospace;">
+                        <span style="color:#999;">点击"模拟调用"查看响应结果</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-footer">DataFinderAgentOS v0.1 © 2024</div>
+</div>
+<script src="{{ static_url('dist/layui/layui.js') }}"></script>
+<script>
+layui.use(['element','layer','form'],function(){});
+var xsrf = document.cookie.match(/_xsrf=([^;]+)/)[1];
+var agentId = {{ agent['id'] }};
+
+function saveLLM(){
+    var f=document.getElementById('llmForm');
+    var fd=new FormData(f);fd.append('_xsrf',xsrf);
+    fetch('/admin/agent/save_llm',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        layui.layer.msg(d.msg);
+    });
+}
+
+function saveAPI(){
+    var f=document.getElementById('apiForm');
+    var fd=new FormData(f);fd.append('_xsrf',xsrf);
+    fetch('/admin/agent/save_api',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        layui.layer.msg(d.msg);
+    });
+}
+
+function showAddSkill(){
+    layui.layer.open({
+        type:1, title:'添加技能', area:['450px','320px'],
+        content:'<div style="padding:20px;"><form id="addSkillForm">'
+            +'<input type="hidden" name="agent_id" value="'+agentId+'">'
+            +'<div class="layui-form-item"><label class="layui-form-label">技能名称</label><div class="layui-input-block"><input name="skill_name" class="layui-input" placeholder="如：网页搜索、文件解析"></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">类型</label><div class="layui-input-block"><select name="skill_type"><option value="builtin">内置技能</option><option value="custom">自定义技能</option><option value="plugin">插件</option></select></div></div>'
+            +'<div class="layui-form-item"><label class="layui-form-label">配置</label><div class="layui-input-block"><textarea name="skill_config" class="layui-textarea" placeholder="JSON配置，可选"></textarea></div></div>'
+            +'</form></div>',
+        btn:['添加','取消'],
+        yes:function(index){
+            var f=document.getElementById('addSkillForm');
+            var fd=new FormData(f);fd.append('_xsrf',xsrf);
+            fetch('/admin/agent/add_skill',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+                if(d.code===0){layui.layer.close(index);location.reload();}
+                else{layui.layer.msg(d.msg);}
+            });
+        }
+    });
+}
+
+function deleteSkill(id){
+    layui.layer.confirm('确认删除该技能?',function(index){
+        var fd=new FormData();fd.append('id',id);fd.append('_xsrf',xsrf);
+        fetch('/admin/agent/delete_skill',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+            layui.layer.close(index);location.reload();
+        });
+    });
+}
+
+function previewAgent(){
+    var input = document.getElementById('previewInput').value;
+    if(!input){layui.layer.msg('请输入测试指令');return;}
+    var fd=new FormData();
+    fd.append('agent_id',agentId);
+    fd.append('input',input);
+    fd.append('_xsrf',xsrf);
+    document.getElementById('previewResult').innerText = '调用中...';
+    fetch('/admin/agent/preview',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+        if(d.code===0){
+            document.getElementById('previewResult').innerText = d.data;
+        } else {
+            document.getElementById('previewResult').innerText = '错误: '+d.msg;
+        }
+    });
+}
+</script>
+</body>
+</html>

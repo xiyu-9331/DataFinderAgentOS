@@ -1,0 +1,33 @@
+/* app/static/css/admin.css */
+body.layui-layout-body {
+    background: #f0f2f5;
+}
+
+.layui-layout-admin .layui-header {
+    background: #0c1929;
+}
+
+.layui-layout-admin .layui-logo {
+    background: #0a1520;
+    color: #fff;
+    font-size: 16px;
+}
+
+.layui-layout-admin .layui-nav {
+    background: transparent;
+}
+
+.layui-layout-admin .layui-footer {
+    text-align: center;
+    color: #999;
+}
+
+.layui-card-body h1 {
+    font-size: 32px;
+    color: #333;
+    margin: 10px 0;
+}
+
+.layui-side .layui-nav-tree {
+    background: #0c1929;
+}
